@@ -116,15 +116,52 @@
     });
   }
 
-  function imageField(path, value) {
-    var src = value || '';
+  function imageCard(options) {
+    var path = options.path;
+    var src = options.value || '';
+    var title = options.title || 'Фото';
+    var place = options.place || '';
+    var inputId = 'file-' + path.replace(/[^a-zA-Z0-9]/g, '-');
+    var preview = src
+      ? '<img class="img-card-preview" src="../' + escapeAttr(src) + '?v=' + Date.now() + '" alt="' + escapeAttr(title) + '" onerror="this.classList.add(\'is-empty\');this.alt=\'Нет фото\';">'
+      : '<div class="img-card-preview is-empty">Нет фото</div>';
+
     return (
-      '<div class="row">' +
-        '<img class="preview" src="../' + escapeAttr(src) + '" alt="" onerror="this.style.opacity=0.3">' +
-        '<div style="flex:1;display:grid;gap:0.5rem">' +
-          textInput(path, src) +
-          '<input type="file" accept="image/*" data-upload-for="' + escapeAttr(path) + '">' +
+      '<div class="img-card" data-image-card="' + escapeAttr(path) + '">' +
+        '<h3 class="img-card-title">' + escapeHtml(title) + '</h3>' +
+        (place ? '<p class="img-card-place">' + escapeHtml(place) + '</p>' : '') +
+        preview +
+        '<div class="img-card-actions">' +
+          '<label class="file-btn" for="' + inputId + '">Заменить фото</label>' +
+          '<input id="' + inputId + '" type="file" accept="image/*" data-upload-for="' + escapeAttr(path) + '">' +
+          '<input type="hidden" data-path="' + escapeAttr(path) + '" value="' + escapeAttr(src) + '">' +
         '</div>' +
+        '<div class="img-card-path">' + escapeHtml(src || 'файл ещё не выбран') + '</div>' +
+      '</div>'
+    );
+  }
+
+  function imageListCard(options) {
+    var listPath = options.listPath;
+    var index = options.index;
+    var src = options.value || '';
+    var title = options.title || ('Картинка ' + (index + 1));
+    var place = options.place || '';
+    var inputId = 'file-' + listPath.replace(/[^a-zA-Z0-9]/g, '-') + '-' + index;
+    var preview = src
+      ? '<img class="img-card-preview" src="../' + escapeAttr(src) + '?v=' + Date.now() + '" alt="' + escapeAttr(title) + '" onerror="this.classList.add(\'is-empty\');this.alt=\'Нет фото\';">'
+      : '<div class="img-card-preview is-empty">Нет фото</div>';
+
+    return (
+      '<div class="img-card" data-image-list="' + escapeAttr(listPath) + '" data-image-index="' + index + '">' +
+        '<h3 class="img-card-title">' + escapeHtml(title) + '</h3>' +
+        (place ? '<p class="img-card-place">' + escapeHtml(place) + '</p>' : '') +
+        preview +
+        '<div class="img-card-actions">' +
+          '<label class="file-btn" for="' + inputId + '">Заменить фото</label>' +
+          '<input id="' + inputId + '" type="file" accept="image/*" data-upload-list="' + escapeAttr(listPath) + '" data-upload-index="' + index + '">' +
+        '</div>' +
+        '<div class="img-card-path">' + escapeHtml(src || 'файл ещё не выбран') + '</div>' +
       '</div>'
     );
   }
@@ -146,8 +183,15 @@
         field('Имя', textInput('hero.name', d.hero.name)) +
         field('Описание', textArea('hero.tagline', d.hero.tagline)) +
         field('Текст кнопки', textInput('hero.cta', d.hero.cta)) +
-        '<h3>Фото</h3>' + imageField('hero.image', d.hero.image) +
-        '</section>';
+        '<p class="section-note">Ниже — фото, которое видно слева на первом экране сайта.</p>' +
+        '<div class="img-grid">' +
+          imageCard({
+            path: 'hero.image',
+            value: d.hero.image,
+            title: 'Фото на главном экране',
+            place: 'Сайт → самый верх, круглое/большое фото рядом с именем',
+          }) +
+        '</div></section>';
     }
 
     if (state.tab === 'need') {
@@ -181,15 +225,34 @@
             '</div>'
           );
         }).join('') +
-        '<h3>Документы</h3>' +
+        '<h3>Документы (дипломы)</h3>' +
+        '<p class="section-note">Каждая карточка — документ на сайте. Нажмите «Заменить фото», чтобы поменять картинку.</p>' +
         (d.education.diplomas || []).map(function (doc, i) {
-          var multi = (doc.images && doc.images.length) ? doc.images.join('\n') : '';
+          var pages = (doc.images && doc.images.length) ? doc.images : (doc.image ? [doc.image] : ['']);
           return (
             '<div class="list-block">' +
+              '<strong>Документ ' + (i + 1) + '</strong>' +
               field('Подпись', textInput('education.diplomas[' + i + '].alt', doc.alt)) +
-              field('Подсказка', textInput('education.diplomas[' + i + '].hint', doc.hint)) +
-              '<h4>Одно фото</h4>' + imageField('education.diplomas[' + i + '].image', doc.image || '') +
-              field('Несколько страниц (пути по одному в строке)', '<textarea data-list-path="education.diplomas[' + i + '].images">' + escapeHtml(multi) + '</textarea>') +
+              field('Подсказка под фото', textInput('education.diplomas[' + i + '].hint', doc.hint)) +
+              '<div class="img-grid">' +
+                pages.map(function (src, pageIndex) {
+                  if (doc.images && doc.images.length) {
+                    return imageListCard({
+                      listPath: 'education.diplomas[' + i + '].images',
+                      index: pageIndex,
+                      value: src,
+                      title: 'Страница ' + (pageIndex + 1),
+                      place: 'Документ ' + (i + 1) + ' на сайте → страница ' + (pageIndex + 1),
+                    });
+                  }
+                  return imageCard({
+                    path: 'education.diplomas[' + i + '].image',
+                    value: src,
+                    title: 'Фото документа ' + (i + 1),
+                    place: 'Блок «Документы об образовании» на сайте',
+                  });
+                }).join('') +
+              '</div>' +
             '</div>'
           );
         }).join('') +
@@ -224,7 +287,15 @@
         field('Вводная «Атмосфера»', textArea('about.atmosphere_lead', d.about.atmosphere_lead)) +
         field('Абзацы «Атмосфера»', '<textarea data-list-path="about.atmosphere_paragraphs">' + escapeHtml((d.about.atmosphere_paragraphs || []).join('\n\n')) + '</textarea>') +
         field('Заголовок суперсил', textInput('about.superpowers_title', d.about.superpowers_title)) +
-        '<h3>Фото суперсил</h3>' + imageField('about.superpowers_image', d.about.superpowers_image) +
+        '<p class="section-note">Фото справа от блока «Мои суперсилы».</p>' +
+        '<div class="img-grid">' +
+          imageCard({
+            path: 'about.superpowers_image',
+            value: d.about.superpowers_image,
+            title: 'Фото у суперсил',
+            place: 'Сайт → раздел «Обо мне» → справа от списка суперсил',
+          }) +
+        '</div>' +
         (d.about.superpowers || []).map(function (sp, i) {
           return (
             '<div class="list-block">' +
@@ -241,15 +312,39 @@
     }
 
     if (state.tab === 'gallery') {
+      var welcomeImages = d.welcome.images || [];
+      var therapyImages = d.therapy.images || [];
+      while (welcomeImages.length < 3) welcomeImages.push('');
+      while (therapyImages.length < 3) therapyImages.push('');
       html =
-        '<section class="card"><h2>Картинки блоков</h2>' +
+        '<section class="card"><h2>Картинки на сайте</h2>' +
+        '<p class="section-note">У каждой картинки есть подпись, где она стоит на сайте. Нажмите «Заменить фото» прямо на нужной карточке.</p>' +
         field('Текст «Если это про вас»', textArea('welcome.text', d.welcome.text)) +
-        field('Картинки welcome (пути по строкам)', '<textarea data-list-path="welcome.images">' + escapeHtml((d.welcome.images || []).join('\n')) + '</textarea>') +
+        '<h3>Блок «Если это про вас»</h3>' +
+        '<div class="img-grid">' +
+          welcomeImages.slice(0, 3).map(function (src, i) {
+            return imageListCard({
+              listPath: 'welcome.images',
+              index: i,
+              value: src,
+              title: 'Картинка ' + (i + 1),
+              place: 'Сайт → блок «Если это про вас — добро пожаловать…» → фото №' + (i + 1),
+            });
+          }).join('') +
+        '</div>' +
         field('Заголовок «Терапия со мной»', textInput('therapy.title', d.therapy.title)) +
-        field('Картинки therapy (пути по строкам)', '<textarea data-list-path="therapy.images">' + escapeHtml((d.therapy.images || []).join('\n')) + '</textarea>') +
-        '<p class="muted">Чтобы заменить картинку: загрузите файл ниже, скопируйте полученный путь в список.</p>' +
-        '<div class="list-block"><strong>Быстрая загрузка</strong><input type="file" id="quick-upload" accept="image/*"><p id="quick-upload-result" class="muted"></p></div>' +
-        '</section>';
+        '<h3>Блок «Терапия со мной — это»</h3>' +
+        '<div class="img-grid">' +
+          therapyImages.slice(0, 3).map(function (src, i) {
+            return imageListCard({
+              listPath: 'therapy.images',
+              index: i,
+              value: src,
+              title: 'Картинка ' + (i + 1),
+              place: 'Сайт → блок «Терапия со мной — это» → фото №' + (i + 1),
+            });
+          }).join('') +
+        '</div></section>';
     }
 
     if (state.tab === 'faq') {
@@ -309,27 +404,53 @@
     });
   };
 
+  function refreshImageCard(card, path) {
+    if (!card) return;
+    var preview = card.querySelector('.img-card-preview');
+    var pathEl = card.querySelector('.img-card-path');
+    if (pathEl) pathEl.textContent = path;
+    if (preview) {
+      if (preview.tagName === 'IMG') {
+        preview.src = '../' + path + '?v=' + Date.now();
+        preview.classList.remove('is-empty');
+      } else {
+        var img = document.createElement('img');
+        img.className = 'img-card-preview';
+        img.src = '../' + path + '?v=' + Date.now();
+        img.alt = 'Фото';
+        preview.replaceWith(img);
+      }
+    }
+  }
+
   function bindEditorEvents() {
     editorEl.onchange = function (e) {
       var input = e.target;
       if (input.matches('input[type="file"][data-upload-for]')) {
+        if (!input.files || !input.files[0]) return;
         uploadFile(input.files[0]).then(function (path) {
           var targetPath = input.getAttribute('data-upload-for');
-          var textInputEl = editorEl.querySelector('[data-path="' + targetPath + '"]');
-          if (textInputEl) textInputEl.value = path;
+          var hidden = editorEl.querySelector('input[data-path="' + targetPath + '"]');
+          if (hidden) hidden.value = path;
           setByPath(state.data, targetPath, path);
-          var preview = input.closest('.row') && input.closest('.row').querySelector('.preview');
-          if (preview) preview.src = '../' + path;
-          showStatus('Картинка загружена: ' + path);
+          refreshImageCard(input.closest('.img-card'), path);
+          showStatus('Фото заменено');
         }).catch(function (err) {
           showStatus(err.message, true);
         });
       }
-      if (input.id === 'quick-upload' && input.files[0]) {
+      if (input.matches('input[type="file"][data-upload-list]')) {
+        if (!input.files || !input.files[0]) return;
+        var listPath = input.getAttribute('data-upload-list');
+        var index = Number(input.getAttribute('data-upload-index'));
         uploadFile(input.files[0]).then(function (path) {
-          var out = document.getElementById('quick-upload-result');
-          if (out) out.textContent = 'Путь: ' + path + ' — вставьте в список выше';
-          showStatus('Картинка загружена: ' + path);
+          var list = getByPath(state.data, listPath);
+          if (!Array.isArray(list)) list = [];
+          while (list.length <= index) list.push('');
+          list[index] = path;
+          setByPath(state.data, listPath, list);
+          refreshImageCard(input.closest('.img-card'), path);
+          showStatus('Фото заменено');
         }).catch(function (err) {
           showStatus(err.message, true);
         });
@@ -342,13 +463,20 @@
     var fd = new FormData();
     fd.append('file', file);
     fd.append('action', 'upload');
-    return fetch('api.php?action=upload', { method: 'POST', body: fd })
-      .then(function (res) {
-        return res.json().then(function (body) {
-          if (!res.ok || !body.ok) throw new Error(body.error || 'Ошибка загрузки');
-          return body.path;
-        });
+    return fetch('api.php?action=upload', {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var body;
+        try { body = JSON.parse(text); } catch (e) {
+          throw new Error('Сервер вернул не JSON при загрузке');
+        }
+        if (!res.ok || !body.ok) throw new Error(body.error || 'Ошибка загрузки');
+        return body.path;
       });
+    });
   }
 
   function showApp() {
