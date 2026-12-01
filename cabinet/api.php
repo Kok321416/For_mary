@@ -1,12 +1,18 @@
 <?php
 /**
- * API админки. Нужен включённый PHP на сайте (FastCGI).
+ * API админки. Совместимо с PHP 5.4+ (на хостинге иногда стоит старая версия).
  */
 error_reporting(0);
 ini_set('display_errors', '0');
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-  @session_start();
+if (function_exists('session_status')) {
+  if (session_status() !== PHP_SESSION_ACTIVE) {
+    @session_start();
+  }
+} else {
+  if (session_id() === '') {
+    @session_start();
+  }
 }
 
 header('Content-Type: application/json; charset=utf-8');
@@ -19,8 +25,25 @@ $credentialsFile = __DIR__ . DIRECTORY_SEPARATOR . 'credentials.php';
 
 function respond($code, $payload) {
   http_response_code($code);
-  echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  echo json_encode($payload);
   exit;
+}
+
+function safe_equals($a, $b) {
+  $a = (string)$a;
+  $b = (string)$b;
+  if (function_exists('hash_equals')) {
+    return hash_equals($a, $b);
+  }
+  if (strlen($a) !== strlen($b)) {
+    return false;
+  }
+  $res = 0;
+  $len = strlen($a);
+  for ($i = 0; $i < $len; $i++) {
+    $res |= ord($a[$i]) ^ ord($b[$i]);
+  }
+  return $res === 0;
 }
 
 if (!is_file($credentialsFile)) {
@@ -47,7 +70,12 @@ function readJsonBody() {
   return $data;
 }
 
-$action = isset($_GET['action']) ? $_GET['action'] : (isset($_POST['action']) ? $_POST['action'] : '');
+$action = '';
+if (isset($_GET['action'])) {
+  $action = $_GET['action'];
+} elseif (isset($_POST['action'])) {
+  $action = $_POST['action'];
+}
 
 if ($action === 'ping') {
   respond(200, array('ok' => true, 'php' => PHP_VERSION));
@@ -62,12 +90,12 @@ if ($action === 'status') {
 
 if ($action === 'login') {
   $data = readJsonBody();
-  $username = trim(isset($data['username']) ? (string)$data['username'] : '');
+  $username = isset($data['username']) ? trim((string)$data['username']) : '';
   $password = isset($data['password']) ? (string)$data['password'] : '';
   $hash = hash('sha256', $password);
 
-  $userOk = hash_equals($credentials['username'], $username);
-  $passOk = hash_equals($credentials['password_sha256'], $hash);
+  $userOk = safe_equals($credentials['username'], $username);
+  $passOk = safe_equals($credentials['password_sha256'], $hash);
 
   if (!$userOk || !$passOk) {
     respond(403, array('ok' => false, 'error' => 'Неверный логин или пароль'));
@@ -81,7 +109,9 @@ if ($action === 'logout') {
   $_SESSION = array();
   if (ini_get('session.use_cookies')) {
     $p = session_get_cookie_params();
-    setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], !empty($p['secure']), !empty($p['httponly']));
+    $secure = !empty($p['secure']);
+    $httponly = !empty($p['httponly']);
+    setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $secure, $httponly);
   }
   @session_destroy();
   respond(200, array('ok' => true));
@@ -106,15 +136,19 @@ if ($action === 'save') {
   if (!isset($data['data']) || !is_array($data['data'])) {
     respond(400, array('ok' => false, 'error' => 'Нет данных для сохранения'));
   }
-  $encoded = json_encode($data['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+  $flags = 0;
+  if (defined('JSON_UNESCAPED_UNICODE')) $flags = $flags | JSON_UNESCAPED_UNICODE;
+  if (defined('JSON_UNESCAPED_SLASHES')) $flags = $flags | JSON_UNESCAPED_SLASHES;
+  if (defined('JSON_PRETTY_PRINT')) $flags = $flags | JSON_PRETTY_PRINT;
+  $encoded = json_encode($data['data'], $flags);
   if ($encoded === false) {
     respond(500, array('ok' => false, 'error' => 'Не удалось сериализовать JSON'));
   }
   $dir = dirname($contentFile);
-  if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+  if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
     respond(500, array('ok' => false, 'error' => 'Не удалось создать папку content'));
   }
-  if (file_put_contents($contentFile, $encoded . "\n") === false) {
+  if (@file_put_contents($contentFile, $encoded . "\n") === false) {
     respond(500, array('ok' => false, 'error' => 'Не удалось записать site.json (права?)'));
   }
   respond(200, array('ok' => true));
@@ -134,13 +168,13 @@ if ($action === 'upload') {
   }
 
   $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-  $allowedExt = array('jpg' => true, 'jpeg' => true, 'png' => true, 'webp' => true, 'gif' => true);
+  $allowedExt = array('jpg' => 1, 'jpeg' => 1, 'png' => 1, 'webp' => 1, 'gif' => 1);
   if (!isset($allowedExt[$ext])) {
     respond(400, array('ok' => false, 'error' => 'Можно только JPG, PNG, WEBP, GIF'));
   }
   if ($ext === 'jpeg') $ext = 'jpg';
 
-  if (!is_dir($imagesDir) && !mkdir($imagesDir, 0755, true)) {
+  if (!is_dir($imagesDir) && !@mkdir($imagesDir, 0755, true)) {
     respond(500, array('ok' => false, 'error' => 'Не удалось создать папку images'));
   }
 
@@ -149,7 +183,7 @@ if ($action === 'upload') {
   $name = $base . '-' . date('Ymd-His') . '.' . $ext;
   $dest = $imagesDir . DIRECTORY_SEPARATOR . $name;
 
-  if (!move_uploaded_file($file['tmp_name'], $dest)) {
+  if (!@move_uploaded_file($file['tmp_name'], $dest)) {
     respond(500, array('ok' => false, 'error' => 'Не удалось сохранить файл (права?)'));
   }
 
