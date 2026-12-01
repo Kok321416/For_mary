@@ -4,9 +4,41 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Админка — сайт Марии Егоровой</title>
+  <title>Админка сайта</title>
+  <link rel="stylesheet" href="admin.css">
 </head>
 <body>
-  <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js" type="module"></script>
+  <div id="login-view" class="login-view">
+    <form id="login-form" class="login-card">
+      <h1>Вход в админку</h1>
+      <p class="muted">Только для редактирования сайта. Посетители сюда не попадают.</p>
+      <label>Логин
+        <input type="text" name="username" autocomplete="username" required>
+      </label>
+      <label>Пароль
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <p id="login-error" class="error" hidden></p>
+      <button type="submit" class="btn">Войти</button>
+    </form>
+  </div>
+
+  <div id="app-view" class="app-view" hidden>
+    <header class="topbar">
+      <div>
+        <strong>Редактирование сайта</strong>
+        <span class="muted">Изменения появятся на сайте после сохранения</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btn-save" class="btn">Сохранить</button>
+        <button type="button" id="btn-logout" class="btn btn-ghost">Выйти</button>
+      </div>
+    </header>
+    <p id="status" class="status" hidden></p>
+    <nav class="tabs" id="tabs"></nav>
+    <main id="editor" class="editor"></main>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>

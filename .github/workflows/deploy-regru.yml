@@ -41,6 +41,8 @@ jobs:
             .idea/
             .venv/
             oauth-worker/
+            content/site.json
+            images/**
             **/.gitignore
             *.md
 
