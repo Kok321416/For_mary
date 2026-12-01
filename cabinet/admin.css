@@ -34,8 +34,12 @@ body {
   display: none !important;
 }
 
-.login-card, .app-view {
-  width: min(1100px, 100%);
+.login-card {
+  width: min(420px, 100%);
+}
+.app-view {
+  width: 100%;
+  max-width: 100%;
 }
 
 .login-card {
@@ -126,29 +130,25 @@ textarea { min-height: 90px; resize: vertical; }
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(320px, 420px) 1fr;
+  grid-template-columns: 1fr;
   gap: 0;
-  min-height: calc(100vh - 72px);
+  width: 100%;
 }
 .edit-pane {
-  border-right: 1px solid var(--border);
   background: #fbfaf7;
-  max-height: calc(100vh - 72px);
+  border-bottom: 1px solid var(--border);
+  max-height: 42vh;
   overflow: auto;
+  width: 100%;
 }
-.compare-pane {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: #efeae2;
-  min-height: calc(100vh - 72px);
-}
-.compare-col {
+.preview-pane {
   display: grid;
   grid-template-rows: auto 1fr;
   gap: 0.4rem;
-  min-width: 0;
+  padding: 0.75rem;
+  background: #efeae2;
+  width: 100%;
+  box-sizing: border-box;
 }
 .compare-label {
   font-size: 0.85rem;
@@ -156,13 +156,15 @@ textarea { min-height: 90px; resize: vertical; }
   color: var(--text);
   padding: 0.25rem 0.35rem;
 }
-.compare-frame {
+.preview-frame {
   width: 100%;
-  height: calc(100vh - 120px);
-  min-height: 480px;
+  max-width: 100%;
+  height: calc(58vh - 24px);
+  min-height: 420px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
+  display: block;
 }
 
 .editor {
@@ -279,25 +281,11 @@ textarea { min-height: 90px; resize: vertical; }
   font-size: 0.9rem;
 }
 
-@media (max-width: 1100px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-  .edit-pane {
-    max-height: none;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .compare-pane {
-    grid-template-columns: 1fr;
-    min-height: auto;
-  }
-  .compare-frame {
-    height: 70vh;
-    min-height: 360px;
-  }
-}
-
 @media (max-width: 700px) {
   .topbar { flex-direction: column; align-items: stretch; }
+  .edit-pane { max-height: 50vh; }
+  .preview-frame {
+    height: 55vh;
+    min-height: 320px;
+  }
 }

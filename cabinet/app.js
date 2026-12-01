@@ -14,7 +14,6 @@
   var tabsEl = document.getElementById('tabs');
   var editorEl = document.getElementById('editor');
   var statusEl = document.getElementById('status');
-  var frameLive = document.getElementById('frame-live');
   var framePreview = document.getElementById('frame-preview');
   var previewTimer = null;
 
@@ -509,11 +508,6 @@
     previewTimer = setTimeout(pushPreview, 400);
   }
 
-  function refreshLiveFrame() {
-    if (!frameLive) return;
-    frameLive.src = '../index.html?v=' + Date.now();
-  }
-
   function refreshPreviewFrame() {
     state.previewReady = false;
     if (!framePreview) return;
@@ -594,8 +588,7 @@
       body: JSON.stringify({ data: state.data }),
     }).then(function () {
       showStatus('Сохранено на сайт');
-      refreshLiveFrame();
-      pushPreview();
+      refreshPreviewFrame();
     }).catch(function (err) {
       showStatus(err.message, true);
     });

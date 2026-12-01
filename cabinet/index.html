@@ -27,7 +27,7 @@
     <header class="topbar">
       <div>
         <strong>Редактирование сайта</strong>
-        <span class="muted">Слева — как сейчас. Справа — как будет после ваших правок.</span>
+        <span class="muted">Сверху — правки, снизу — предпросмотр сайта на всю ширину</span>
       </div>
       <div class="topbar-actions">
         <button type="button" id="btn-preview" class="btn btn-ghost">Обновить предпросмотр</button>
@@ -43,15 +43,9 @@
         <main id="editor" class="editor"></main>
       </section>
 
-      <section class="compare-pane">
-        <div class="compare-col">
-          <div class="compare-label">Сейчас на сайте</div>
-          <iframe id="frame-live" class="compare-frame" title="Текущий сайт" src="../index.html"></iframe>
-        </div>
-        <div class="compare-col">
-          <div class="compare-label">Предпросмотр правок</div>
-          <iframe id="frame-preview" class="compare-frame" title="Предпросмотр" src="../index.html?preview=1"></iframe>
-        </div>
+      <section class="preview-pane">
+        <div class="compare-label">Предпросмотр сайта</div>
+        <iframe id="frame-preview" class="preview-frame" title="Предпросмотр" src="../index.html?preview=1"></iframe>
       </section>
     </div>
   </div>
