@@ -43,7 +43,6 @@ jobs:
             **/.github/**
             **/.idea/**
             **/.venv/**
-            **/oauth-worker/**
             **/node_modules/**
             **/.gitignore
             **/*.md
