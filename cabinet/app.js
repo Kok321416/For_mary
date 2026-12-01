@@ -4,6 +4,7 @@
   var state = {
     data: null,
     tab: 'hero',
+    previewReady: false,
   };
 
   var loginView = document.getElementById('login-view');
@@ -13,6 +14,9 @@
   var tabsEl = document.getElementById('tabs');
   var editorEl = document.getElementById('editor');
   var statusEl = document.getElementById('status');
+  var frameLive = document.getElementById('frame-live');
+  var framePreview = document.getElementById('frame-preview');
+  var previewTimer = null;
 
   var TABS = [
     { id: 'hero', label: 'Главная' },
@@ -424,6 +428,9 @@
   }
 
   function bindEditorEvents() {
+    editorEl.oninput = function () {
+      schedulePreview();
+    };
     editorEl.onchange = function (e) {
       var input = e.target;
       if (input.matches('input[type="file"][data-upload-for]')) {
@@ -434,10 +441,12 @@
           if (hidden) hidden.value = path;
           setByPath(state.data, targetPath, path);
           refreshImageCard(input.closest('.img-card'), path);
-          showStatus('Фото заменено');
+          showStatus('Фото заменено — смотрите справа предпросмотр');
+          pushPreview();
         }).catch(function (err) {
           showStatus(err.message, true);
         });
+        return;
       }
       if (input.matches('input[type="file"][data-upload-list]')) {
         if (!input.files || !input.files[0]) return;
@@ -450,11 +459,14 @@
           list[index] = path;
           setByPath(state.data, listPath, list);
           refreshImageCard(input.closest('.img-card'), path);
-          showStatus('Фото заменено');
+          showStatus('Фото заменено — смотрите справа предпросмотр');
+          pushPreview();
         }).catch(function (err) {
           showStatus(err.message, true);
         });
+        return;
       }
+      schedulePreview();
     };
   }
 
@@ -479,12 +491,49 @@
     });
   }
 
+  function pushPreview() {
+    if (!state.data || !framePreview || !framePreview.contentWindow) return;
+    collectFields();
+    try {
+      framePreview.contentWindow.postMessage({
+        type: 'site-preview',
+        data: JSON.parse(JSON.stringify(state.data)),
+      }, '*');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(pushPreview, 400);
+  }
+
+  function refreshLiveFrame() {
+    if (!frameLive) return;
+    frameLive.src = '../index.html?v=' + Date.now();
+  }
+
+  function refreshPreviewFrame() {
+    state.previewReady = false;
+    if (!framePreview) return;
+    framePreview.src = '../index.html?preview=1&v=' + Date.now();
+  }
+
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'preview-ready') return;
+    state.previewReady = true;
+    pushPreview();
+  });
+
   function showApp() {
     loginView.hidden = true;
     appView.hidden = false;
     renderTabs();
     renderEditor();
     bindEditorEvents();
+    refreshPreviewFrame();
+    schedulePreview();
   }
 
   function showLogin() {
@@ -532,6 +581,11 @@
     });
   });
 
+  document.getElementById('btn-preview').addEventListener('click', function () {
+    pushPreview();
+    showStatus('Предпросмотр справа обновлён');
+  });
+
   document.getElementById('btn-save').addEventListener('click', function () {
     collectFields();
     api('save', {
@@ -539,7 +593,9 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ data: state.data }),
     }).then(function () {
-      showStatus('Сохранено. Обновите сайт (Ctrl+F5).');
+      showStatus('Сохранено на сайт');
+      refreshLiveFrame();
+      pushPreview();
     }).catch(function (err) {
       showStatus(err.message, true);
     });
@@ -553,6 +609,7 @@
     renderTabs();
     renderEditor();
     bindEditorEvents();
+    schedulePreview();
   });
 
   api('status').then(function (res) {

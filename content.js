@@ -224,14 +224,27 @@
     }).join('');
   }
 
-  fetch('content/site.json', { cache: 'no-store' })
-    .then(function (res) {
-      if (!res.ok) throw new Error('Не удалось загрузить content/site.json');
-      return res.json();
-    })
-    .then(render)
-    .catch(function (err) {
-      console.error(err);
-      document.dispatchEvent(new CustomEvent('content:ready'));
+  window.SiteContent = { render: render };
+
+  var isPreview = /(?:\?|&)preview=1(?:&|$)/.test(location.search);
+  if (isPreview) {
+    window.addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'site-preview' || !e.data.data) return;
+      render(e.data.data);
     });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'preview-ready' }, '*');
+    }
+  } else {
+    fetch('content/site.json', { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Не удалось загрузить content/site.json');
+        return res.json();
+      })
+      .then(render)
+      .catch(function (err) {
+        console.error(err);
+        document.dispatchEvent(new CustomEvent('content:ready'));
+      });
+  }
 })();

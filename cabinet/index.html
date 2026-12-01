@@ -27,16 +27,33 @@
     <header class="topbar">
       <div>
         <strong>Редактирование сайта</strong>
-        <span class="muted">Изменения появятся на сайте после сохранения</span>
+        <span class="muted">Слева — как сейчас. Справа — как будет после ваших правок.</span>
       </div>
       <div class="topbar-actions">
-        <button type="button" id="btn-save" class="btn">Сохранить</button>
+        <button type="button" id="btn-preview" class="btn btn-ghost">Обновить предпросмотр</button>
+        <button type="button" id="btn-save" class="btn">Сохранить на сайт</button>
         <button type="button" id="btn-logout" class="btn btn-ghost">Выйти</button>
       </div>
     </header>
     <p id="status" class="status" hidden></p>
-    <nav class="tabs" id="tabs"></nav>
-    <main id="editor" class="editor"></main>
+
+    <div class="workspace">
+      <section class="edit-pane">
+        <nav class="tabs" id="tabs"></nav>
+        <main id="editor" class="editor"></main>
+      </section>
+
+      <section class="compare-pane">
+        <div class="compare-col">
+          <div class="compare-label">Сейчас на сайте</div>
+          <iframe id="frame-live" class="compare-frame" title="Текущий сайт" src="../index.html"></iframe>
+        </div>
+        <div class="compare-col">
+          <div class="compare-label">Предпросмотр правок</div>
+          <iframe id="frame-preview" class="compare-frame" title="Предпросмотр" src="../index.html?preview=1"></iframe>
+        </div>
+      </section>
+    </div>
   </div>
 
   <script src="app.js"></script>
