@@ -19,6 +19,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # server-dir должен заканчиваться на / — добавляем слэш, если его нет
+      - name: Normalize FTP path
+        run: |
+          RAW="${{ secrets.FTP_REMOTE_PATH }}"
+          [ -z "$RAW" ] && RAW="www/egorovamariyapsy.ru"
+          [ "${RAW: -1}" != "/" ] && RAW="${RAW}/"
+          echo "REMOTE_PATH=$RAW" >> $GITHUB_ENV
+
       - name: Deploy via FTP (reg.ru)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -26,12 +34,13 @@ jobs:
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./
-          server-dir: ${{ secrets.FTP_REMOTE_PATH }}
+          server-dir: ${{ env.REMOTE_PATH }}
           exclude: |
             .git/
             .github/
             .idea/
             .venv/
+            oauth-worker/
             **/.gitignore
             *.md
 
