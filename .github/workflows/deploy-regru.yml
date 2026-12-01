@@ -35,16 +35,19 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./
           server-dir: ${{ env.REMOTE_PATH }}
+          # Важно: при своём exclude нужно заново указать исключения для .git
+          # (иначе на хостинг заливается папка .git и деплой может падать)
           exclude: |
-            .git/
-            .github/
-            .idea/
-            .venv/
-            oauth-worker/
-            content/site.json
-            images/**
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/.idea/**
+            **/.venv/**
+            **/oauth-worker/**
+            **/node_modules/**
             **/.gitignore
-            *.md
+            **/*.md
+            images/**
 
       # Диагностика: что реально отдаёт сервер по домену (помогает понять, почему "сайт не открывается")
       - name: Diagnostics — check site response
