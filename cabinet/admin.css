@@ -28,6 +28,12 @@ body {
   padding: 1.5rem;
 }
 
+/* иначе display:grid перебивает атрибут hidden и форма входа не скрывается */
+.login-view[hidden],
+.app-view[hidden] {
+  display: none !important;
+}
+
 .login-card, .app-view {
   width: min(1100px, 100%);
 }

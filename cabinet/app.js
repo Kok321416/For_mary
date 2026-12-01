@@ -28,11 +28,18 @@
 
   function api(action, options) {
     options = options || {};
+    options.credentials = 'same-origin';
     var url = 'api.php?action=' + encodeURIComponent(action);
     return fetch(url, options).then(function (res) {
-      return res.json().then(function (body) {
+      return res.text().then(function (text) {
+        var body;
+        try {
+          body = JSON.parse(text);
+        } catch (e) {
+          throw new Error('Сервер вернул не JSON. Проверьте PHP / api.php');
+        }
         if (!res.ok || body.ok === false) {
-          throw new Error((body && body.error) || 'Ошибка запроса');
+          throw new Error((body && body.error) || ('Ошибка запроса: ' + res.status));
         }
         return body;
       });
@@ -360,7 +367,13 @@
   loginForm.addEventListener('submit', function (e) {
     e.preventDefault();
     loginError.hidden = true;
+    loginError.textContent = '';
     var fd = new FormData(loginForm);
+    var btn = loginForm.querySelector('button[type="submit"]');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Вход...';
+    }
     api('login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -375,7 +388,12 @@
       showApp();
     }).catch(function (err) {
       loginError.hidden = false;
-      loginError.textContent = err.message;
+      loginError.textContent = err.message || 'Не удалось войти';
+    }).finally(function () {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Войти';
+      }
     });
   });
 
